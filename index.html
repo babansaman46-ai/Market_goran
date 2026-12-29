@@ -1,0 +1,1598 @@
+<!DOCTYPE html>
+<html lang="ckb" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="color-scheme" content="light" />
+  <title>سیستەمی کاشێری مارکێت — POS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;600;700;800&family=Vazirmatn:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* Force light mode across mobile WebViews so inputs/buttons never invert to black/white */
+    :root {
+      color-scheme: light;
+      --green: #047838;
+      --green-dark: #035c2b;
+      --green-soft: #e8f5ee;
+      --bg: #f4f6f5;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --shadow: 0 2px 10px rgba(17, 24, 39, 0.05);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Vazirmatn", "Noto Sans Arabic", system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      color-scheme: light;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+    }
+
+    .app-shell {
+      max-width: 640px;
+      margin: 0 auto;
+      min-height: 100vh;
+      background: var(--bg);
+      padding-bottom: 84px;
+    }
+
+    /* Top Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .lang-btn {
+      background: #f3f4f6;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .cashier-badge {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--green);
+    }
+
+    /* Main Pages */
+    .page {
+      display: none;
+      padding: 14px 16px;
+    }
+
+    .page.active {
+      display: block;
+    }
+
+    /* Emerald Total Hero Card */
+    .hero-card {
+      background: linear-gradient(135deg, #058a41 0%, var(--green) 60%, var(--green-dark) 100%);
+      color: #ffffff;
+      border-radius: 22px;
+      padding: 18px;
+      box-shadow: 0 10px 24px rgba(4, 120, 56, 0.22);
+      margin-bottom: 12px;
+    }
+
+    .hero-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .cart-pill-btn {
+      background: #ffffff;
+      color: var(--green-dark);
+      border-radius: 16px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.12);
+      flex-shrink: 0;
+    }
+
+    .hero-meta {
+      text-align: end;
+    }
+
+    .hero-count {
+      font-size: 12px;
+      opacity: 0.92;
+      font-weight: 600;
+    }
+
+    .hero-total {
+      font-size: 32px;
+      font-weight: 800;
+      line-height: 1.15;
+      margin-top: 2px;
+      direction: ltr;
+    }
+
+    .hero-fx {
+      font-size: 12px;
+      opacity: 0.88;
+      margin-top: 8px;
+      direction: ltr;
+      text-align: start;
+    }
+
+    /* Search & Filter Bar */
+    .search-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .search-box {
+      position: relative;
+      flex: 1;
+    }
+
+    .search-input {
+      width: 100%;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 16px;
+      font-size: 14px;
+      color: var(--text);
+      box-shadow: var(--shadow);
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--green);
+    }
+
+    .cat-bar {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 12px;
+      scrollbar-width: none;
+    }
+
+    .cat-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .cat-pill {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .cat-pill.active {
+      background: var(--green);
+      border-color: var(--green);
+      color: #ffffff;
+    }
+
+    /* Product Grid */
+    .prod-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .prod-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 12px;
+      text-align: start;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .prod-card:active {
+      transform: scale(0.98);
+    }
+
+    .prod-cat {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--green);
+      background: var(--green-soft);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .prod-name {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text);
+      margin: 6px 0 2px;
+      line-height: 1.35;
+    }
+
+    .prod-barcode {
+      font-size: 11px;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      direction: ltr;
+      text-align: start;
+    }
+
+    .prod-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-top: 1px solid #f0f2f1;
+      padding-top: 8px;
+    }
+
+    .prod-price {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--green);
+      direction: ltr;
+    }
+
+    .prod-stock {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    /* Shift Bar */
+    .shift-bar {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: var(--shadow);
+    }
+
+    .shift-info {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .shift-info strong {
+      color: var(--text);
+    }
+
+    .btn-outline {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .btn-green {
+      background: var(--green);
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 14px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .btn-danger-soft {
+      background: var(--danger-soft);
+      color: var(--danger);
+      padding: 7px 11px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    /* Generic Section Cards */
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px;
+      box-shadow: var(--shadow);
+      margin-bottom: 12px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .stat-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .stat-val {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--green);
+      margin-top: 4px;
+      direction: ltr;
+      text-align: start;
+    }
+
+    /* Hourly Chart */
+    .hourly-bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 4px;
+      height: 130px;
+      padding-top: 10px;
+      overflow-x: auto;
+    }
+
+    .bar-col {
+      flex: 1;
+      min-width: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100%;
+      justify-content: flex-end;
+      gap: 4px;
+    }
+
+    .bar-fill {
+      width: 100%;
+      background: var(--green);
+      border-radius: 6px 6px 0 0;
+      min-height: 2px;
+      transition: height 0.25s ease;
+    }
+
+    .bar-lbl {
+      font-size: 9px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .list-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid #f1f3f2;
+    }
+
+    .list-row:last-child {
+      border-bottom: none;
+    }
+
+    /* Bottom Navigation (4 separate pages) */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 6px 4px env(safe-area-inset-bottom, 8px);
+    }
+
+    .nav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 6px 2px;
+      border-radius: 12px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .nav-btn.active {
+      color: var(--green);
+      background: var(--green-soft);
+    }
+
+    /* Cart Drawer & Modals */
+    .overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(17, 24, 39, 0.48);
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .overlay.open {
+      display: flex;
+    }
+
+    .sheet {
+      width: 100%;
+      max-width: 640px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--card);
+      border-radius: 24px 24px 0 0;
+      padding: 18px;
+    }
+
+    .modal-card {
+      width: 92%;
+      max-width: 460px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: var(--card);
+      border-radius: 22px;
+      padding: 18px;
+      margin: auto;
+    }
+
+    .field {
+      margin-bottom: 10px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: #374151;
+      margin-bottom: 4px;
+    }
+
+    .field input, .field select {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 14px;
+      background: #ffffff;
+      color: var(--text);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .pay-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: #f3f4f6;
+      padding: 4px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+    }
+
+    .pay-opt {
+      padding: 9px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--muted);
+    }
+
+    .pay-opt.active {
+      background: var(--green);
+      color: #ffffff;
+    }
+
+    .toast {
+      position: fixed;
+      top: 68px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 90;
+      background: #111827;
+      color: #ffffff;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      display: none;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      display: block;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    /* 80mm Thermal Receipt Print Rules */
+    #receipt-print {
+      display: none;
+    }
+
+    @media print {
+      body * {
+        visibility: hidden !important;
+      }
+      #receipt-print, #receipt-print * {
+        visibility: visible !important;
+      }
+      #receipt-print {
+        display: block !important;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 80mm;
+        padding: 4mm;
+        background: #ffffff;
+        color: #000000;
+        font-family: "Vazirmatn", "Noto Sans Arabic", monospace;
+        font-size: 11px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast"></div>
+
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="lang-toggle" class="lang-btn" onclick="toggleLang()">English</button>
+      </div>
+      <div class="cashier-badge" id="header-cashier">Goran</div>
+    </header>
+
+    <!-- PAGE 1: POS / SALES -->
+    <main id="page-pos" class="page active">
+      <section class="hero-card">
+        <div class="hero-top">
+          <button class="cart-pill-btn" onclick="openCart()">
+            <span>🛒</span>
+            <span id="t-cart">سەبەتە</span>
+          </button>
+          <div class="hero-meta">
+            <div class="hero-count" id="hero-count">کۆی گشتی · 0 دانە</div>
+            <div class="hero-total" id="hero-total">£0.00</div>
+          </div>
+        </div>
+        <div class="hero-fx" id="hero-fx">$0.00 · €0.00 · 0 IQD</div>
+      </section>
+
+      <div class="search-row">
+        <div class="search-box">
+          <input id="pos-search" class="search-input" type="text" oninput="renderPOS()" onkeydown="handleBarcodeEnter(event)" />
+        </div>
+      </div>
+
+      <div id="pos-categories" class="cat-bar"></div>
+      <div id="pos-grid" class="prod-grid"></div>
+
+      <section class="shift-bar">
+        <div class="shift-info" id="shift-summary"></div>
+        <button class="btn-outline" id="t-end-shift" onclick="openShiftModal()">کۆتایی شەفت</button>
+      </section>
+    </main>
+
+    <!-- PAGE 2: PRODUCTS -->
+    <section id="page-products" class="page">
+      <div class="section-head">
+        <h2 class="section-title" id="t-products-title">کاڵاکان و بارکۆد</h2>
+        <button class="btn-green" id="t-add-prod" onclick="openProductModal()">+ کاڵای نوێ</button>
+      </div>
+      <div id="products-list"></div>
+    </section>
+
+    <!-- PAGE 3: STAFF & SHIFTS -->
+    <section id="page-staff" class="page">
+      <div class="section-head">
+        <h2 class="section-title" id="t-staff-title">ستاف و شەفتەکان</h2>
+      </div>
+
+      <div class="card">
+        <div class="section-head" style="margin-bottom:8px;">
+          <strong id="t-shifts-box">شەفتەکان (دەستکاری کات)</strong>
+          <button class="btn-outline" id="t-add-shift" onclick="openShiftEditModal()">+ شەفت</button>
+        </div>
+        <div id="shifts-list"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-head" style="margin-bottom:8px;">
+          <strong id="t-staff-box">ستاف و کاشێرەکان</strong>
+          <button class="btn-outline" id="t-add-staff" onclick="openStaffEditModal()">+ کارمەند</button>
+        </div>
+        <div id="staff-list"></div>
+      </div>
+    </section>
+
+    <!-- PAGE 4: DATA & ARCHIVE -->
+    <section id="page-archive" class="page">
+      <div class="section-head">
+        <h2 class="section-title" id="t-archive-title">داتاکان و ئەرشیف</h2>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label" id="t-rev-day">داهاتی ئەمڕۆ</div>
+          <div class="stat-val" id="stat-day">£0.00</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label" id="t-rev-month">داهاتی ئەم مانگە</div>
+          <div class="stat-val" id="stat-month">£0.00</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label" id="t-rev-year">داهاتی ئەمساڵ</div>
+          <div class="stat-val" id="stat-year">£0.00</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label" id="t-profit">قازانجی خاوێن</div>
+          <div class="stat-val" id="stat-profit">£0.00</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <strong id="t-hourly">داهات بە پێی کاتژمێر (ئەمڕۆ)</strong>
+        <div id="hourly-chart" class="hourly-bars"></div>
+      </div>
+
+      <div class="card">
+        <strong id="t-invoices">مێژووی پسوولەکان</strong>
+        <div id="archive-list"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" id="nav-pos" onclick="switchPage('pos')">
+      <span>🛒</span>
+      <span id="nav-t-pos">فرۆشتن</span>
+    </button>
+    <button class="nav-btn" id="nav-products" onclick="switchPage('products')">
+      <span>📦</span>
+      <span id="nav-t-products">کاڵاکان</span>
+    </button>
+    <button class="nav-btn" id="nav-staff" onclick="switchPage('staff')">
+      <span>👥</span>
+      <span id="nav-t-staff">ستاف و شەفت</span>
+    </button>
+    <button class="nav-btn" id="nav-archive" onclick="switchPage('archive')">
+      <span>📊</span>
+      <span id="nav-t-archive">داتاکان</span>
+    </button>
+  </nav>
+
+  <!-- Cart Drawer -->
+  <div id="cart-overlay" class="overlay" onclick="closeCart(event)">
+    <div class="sheet" onclick="event.stopPropagation()">
+      <div class="section-head">
+        <h3 class="section-title" id="t-cart-title">سەبەتەی فرۆشتن</h3>
+        <button class="btn-outline" onclick="closeCart()">✕</button>
+      </div>
+      <div id="cart-items"></div>
+      <div class="field" style="margin-top:10px;">
+        <label id="t-discount-lbl">داشکاندن (£)</label>
+        <input id="cart-discount" type="number" min="0" step="0.01" value="0" oninput="renderCart()" />
+      </div>
+      <div class="pay-toggle">
+        <button type="button" class="pay-opt active" id="pay-cash" onclick="setPayment('cash')">کاش</button>
+        <button type="button" class="pay-opt" id="pay-card" onclick="setPayment('card')">کارت</button>
+      </div>
+      <div class="list-row">
+        <strong id="t-grand-total">کۆی گشتی:</strong>
+        <strong id="cart-grand-total" style="color:var(--green);font-size:18px;direction:ltr;">£0.00</strong>
+      </div>
+      <div class="grid-2" style="margin-top:12px;">
+        <button class="btn-outline" id="t-clear-cart" onclick="clearCart()">پاککردنەوە</button>
+        <button class="btn-green" id="t-complete-print" onclick="completeAndPrint()">تەواوکردن و پرنت (80mm)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Product Modal -->
+  <div id="product-overlay" class="overlay" onclick="closeProductModal()">
+    <div class="modal-card" onclick="event.stopPropagation()">
+      <div class="section-head">
+        <h3 class="section-title" id="prod-modal-title">کاڵای نوێ</h3>
+        <button class="btn-outline" onclick="closeProductModal()">✕</button>
+      </div>
+      <form onsubmit="saveProduct(event)">
+        <input type="hidden" id="prod-id" />
+        <div class="grid-2">
+          <div class="field">
+            <label id="t-name-ckb">ناو (کوردی)</label>
+            <input id="prod-name-ckb" type="text" />
+          </div>
+          <div class="field">
+            <label id="t-name-en">Name (English)</label>
+            <input id="prod-name-en" type="text" dir="ltr" />
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label id="t-barcode-lbl">بارکۆد</label>
+            <div style="display:flex;gap:6px;">
+              <input id="prod-barcode" type="text" required dir="ltr" />
+              <button type="button" class="btn-outline" onclick="genBarcode()">⚡</button>
+            </div>
+          </div>
+          <div class="field">
+            <label id="t-cat-lbl">بەش</label>
+            <input id="prod-cat" type="text" required />
+          </div>
+        </div>
+        <div class="grid-3">
+          <div class="field">
+            <label id="t-cost-lbl">نرخی کڕین (£)</label>
+            <input id="prod-cost" type="number" step="0.01" min="0" required />
+          </div>
+          <div class="field">
+            <label id="t-sell-lbl">نرخی فرۆشتن (£)</label>
+            <input id="prod-sell" type="number" step="0.01" min="0" required />
+          </div>
+          <div class="field">
+            <label id="t-stock-lbl">کۆگا</label>
+            <input id="prod-stock" type="number" min="0" required />
+          </div>
+        </div>
+        <button type="submit" class="btn-green" style="width:100%;" id="t-save-prod">پاشەکەوتکردن</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Switch Shift Modal -->
+  <div id="shift-overlay" class="overlay" onclick="closeShiftModal()">
+    <div class="modal-card" onclick="event.stopPropagation()">
+      <div class="section-head">
+        <h3 class="section-title" id="t-switch-title">کۆتایی شەفت و گۆڕین</h3>
+        <button class="btn-outline" onclick="closeShiftModal()">✕</button>
+      </div>
+      <div class="field">
+        <label id="t-pick-staff">کارمەند</label>
+        <select id="switch-staff"></select>
+      </div>
+      <div class="field">
+        <label id="t-pick-shift">شەفت</label>
+        <select id="switch-shift"></select>
+      </div>
+      <button class="btn-green" style="width:100%;" onclick="applySwitchShift()" id="t-start-shift">دەستپێکردنی شەفت</button>
+    </div>
+  </div>
+
+  <!-- Edit/Add Shift Modal -->
+  <div id="shift-edit-overlay" class="overlay" onclick="closeShiftEditModal()">
+    <div class="modal-card" onclick="event.stopPropagation()">
+      <div class="section-head">
+        <h3 class="section-title" id="t-shift-edit-title">شەفت</h3>
+        <button class="btn-outline" onclick="closeShiftEditModal()">✕</button>
+      </div>
+      <form onsubmit="saveShift(event)">
+        <input type="hidden" id="shift-edit-id" />
+        <div class="field">
+          <label id="t-shift-name">ناوی شەفت</label>
+          <input id="shift-edit-name" type="text" required />
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label id="t-shift-start">دەستپێک</label>
+            <input id="shift-edit-start" type="time" required />
+          </div>
+          <div class="field">
+            <label id="t-shift-end">کۆتایی</label>
+            <input id="shift-edit-end" type="time" required />
+          </div>
+        </div>
+        <button type="submit" class="btn-green" style="width:100%;" id="t-save-shift">پاشەکەوتکردن</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit/Add Staff Modal -->
+  <div id="staff-edit-overlay" class="overlay" onclick="closeStaffEditModal()">
+    <div class="modal-card" onclick="event.stopPropagation()">
+      <div class="section-head">
+        <h3 class="section-title" id="t-staff-edit-title">کارمەند</h3>
+        <button class="btn-outline" onclick="closeStaffEditModal()">✕</button>
+      </div>
+      <form onsubmit="saveStaff(event)">
+        <input type="hidden" id="staff-edit-id" />
+        <div class="field">
+          <label id="t-staff-name">ناوی کارمەند</label>
+          <input id="staff-edit-name" type="text" required />
+        </div>
+        <div class="field">
+          <label id="t-staff-role">ئەرک</label>
+          <input id="staff-edit-role" type="text" required />
+        </div>
+        <button type="submit" class="btn-green" style="width:100%;" id="t-save-staff">پاشەکەوتکردن</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 80mm Receipt Container -->
+  <div id="receipt-print"></div>
+
+  <script>
+    const STORAGE_KEY = 'kurdish_market_pos_v3';
+    const FX = { usd: 1.27, eur: 1.17, iqd: 1660 };
+
+    const DEFAULT_STATE = {
+      lang: 'ckb',
+      activeCategory: '__ALL__',
+      activeCashierId: 'st1',
+      activeShiftId: 'sh1',
+      shiftStartedAt: new Date().toISOString(),
+      staff: [
+        { id: 'st1', name: 'Goran', role: 'کاشێر / Cashier' },
+        { id: 'st2', name: 'Dara', role: 'کاشێر / Cashier' }
+      ],
+      shifts: [
+        { id: 'sh1', name: 'شەفتی یەکەم', startTime: '09:00', endTime: '01:00' },
+        { id: 'sh2', name: 'شەفتی دووەم', startTime: '01:00', endTime: '06:00' }
+      ],
+      products: [
+        { id: 'p1', nameCkb: 'شیر ١ لیتر', nameEn: 'Milk 1L', barcode: '62910001', category: 'شیرەمەنی', costPrice: 0.85, sellPrice: 1.40, stockQty: 30 },
+        { id: 'p2', nameCkb: 'نانی فەڕەنسی', nameEn: 'French Bread', barcode: '62910002', category: 'نانەواخانە', costPrice: 0.50, sellPrice: 1.10, stockQty: 40 },
+        { id: 'p3', nameCkb: 'ئاوی کانزایی', nameEn: 'Mineral Water', barcode: '62910003', category: 'خواردنەوە', costPrice: 0.25, sellPrice: 0.65, stockQty: 100 },
+        { id: 'p4', nameCkb: 'چای ڕەش', nameEn: 'Black Tea', barcode: '62910004', category: 'خواردنەوە', costPrice: 2.60, sellPrice: 4.20, stockQty: 20 }
+      ],
+      sales: []
+    };
+
+    const STR = {
+      ckb: {
+        langBtn: 'English', totalLabel: 'کۆی گشتی', pcs: 'دانە', cart: 'سەبەتە',
+        search: 'گەڕان بە ناو یان سکانی بارکۆد', all: 'هەموو', endShift: 'کۆتایی شەفت',
+        shiftPrefix: 'شەفتی چالاک:', started: 'دەستپێک:',
+        navPos: 'فرۆشتن', navProducts: 'کاڵاکان', navStaff: 'ستاف و شەفت', navArchive: 'داتاکان',
+        productsTitle: 'کاڵاکان و بارکۆد', addProd: '+ کاڵای نوێ',
+        staffTitle: 'ستاف و شەفتەکان', shiftsBox: 'شەفتەکان (دەستکاری کات)', addShift: '+ شەفت',
+        staffBox: 'ستاف و کاشێرەکان', addStaff: '+ کارمەند',
+        archiveTitle: 'داتاکان و ئەرشیف', revDay: 'داهاتی ئەمڕۆ', revMonth: 'داهاتی ئەم مانگە',
+        revYear: 'داهاتی ئەمساڵ', profit: 'قازانجی خاوێن', hourly: 'داهات بە پێی کاتژمێر (ئەمڕۆ)',
+        invoices: 'مێژووی پسوولەکان', cartTitle: 'سەبەتەی فرۆشتن', discount: 'داشکاندن (£)',
+        cash: 'کاش', card: 'کارت', grandTotal: 'کۆی گشتی:', clear: 'پاککردنەوە',
+        completePrint: 'تەواوکردن و پرنت (80mm)', edit: 'دەستکاری', del: 'سڕینەوە', print: 'چاپ',
+        emptyCart: 'سەبەتە بەتاڵە', emptyInvoices: 'هێشتا هیچ پسوولەیەک نییە',
+        stock: 'کۆگا:', market: 'مارکێتی کاشێر', thanks: 'سوپاس بۆ سەردانکردنتان!'
+      },
+      en: {
+        langBtn: 'کوردی', totalLabel: 'Total', pcs: 'items', cart: 'Cart',
+        search: 'Search by name or scan barcode', all: 'All', endShift: 'End Shift',
+        shiftPrefix: 'Active shift:', started: 'Started:',
+        navPos: 'POS', navProducts: 'Products', navStaff: 'Staff & Shifts', navArchive: 'Reports',
+        productsTitle: 'Products & Barcodes', addProd: '+ New Item',
+        staffTitle: 'Staff & Shifts', shiftsBox: 'Shifts (Edit Hours)', addShift: '+ Shift',
+        staffBox: 'Staff & Cashiers', addStaff: '+ Staff',
+        archiveTitle: 'Data & Archive', revDay: "Today's Revenue", revMonth: 'This Month',
+        revYear: 'This Year', profit: 'Net Profit', hourly: 'Hourly Sales (Today)',
+        invoices: 'Receipt History', cartTitle: 'Sales Cart', discount: 'Discount (£)',
+        cash: 'Cash', card: 'Card', grandTotal: 'Grand Total:', clear: 'Clear',
+        completePrint: 'Complete & Print (80mm)', edit: 'Edit', del: 'Delete', print: 'Print',
+        emptyCart: 'Cart is empty', emptyInvoices: 'No receipts yet',
+        stock: 'Stock:', market: 'Market Cashier', thanks: 'Thank you for visiting!'
+      }
+    };
+
+    let state = loadState();
+    let cart = [];
+    let paymentMethod = 'cash';
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        return { ...structuredClone(DEFAULT_STATE), ...JSON.parse(raw) };
+      } catch (e) {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function t(key) {
+      return (STR[state.lang] && STR[state.lang][key]) || STR.ckb[key] || key;
+    }
+
+    function fmtGBP(n) {
+      return '£' + Number(n || 0).toFixed(2);
+    }
+
+    function prodName(p) {
+      if (state.lang === 'en') return p.nameEn || p.nameCkb || '';
+      return p.nameCkb || p.nameEn || '';
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove('show'), 1800);
+    }
+
+    function applyLang() {
+      const isEn = state.lang === 'en';
+      document.documentElement.lang = isEn ? 'en' : 'ckb';
+      document.documentElement.dir = isEn ? 'ltr' : 'rtl';
+
+      document.getElementById('lang-toggle').textContent = t('langBtn');
+      document.getElementById('t-cart').textContent = t('cart');
+      document.getElementById('pos-search').placeholder = t('search');
+      document.getElementById('t-end-shift').textContent = t('endShift');
+      document.getElementById('nav-t-pos').textContent = t('navPos');
+      document.getElementById('nav-t-products').textContent = t('navProducts');
+      document.getElementById('nav-t-staff').textContent = t('navStaff');
+      document.getElementById('nav-t-archive').textContent = t('navArchive');
+      document.getElementById('t-products-title').textContent = t('productsTitle');
+      document.getElementById('t-add-prod').textContent = t('addProd');
+      document.getElementById('t-staff-title').textContent = t('staffTitle');
+      document.getElementById('t-shifts-box').textContent = t('shiftsBox');
+      document.getElementById('t-add-shift').textContent = t('addShift');
+      document.getElementById('t-staff-box').textContent = t('staffBox');
+      document.getElementById('t-add-staff').textContent = t('addStaff');
+      document.getElementById('t-archive-title').textContent = t('archiveTitle');
+      document.getElementById('t-rev-day').textContent = t('revDay');
+      document.getElementById('t-rev-month').textContent = t('revMonth');
+      document.getElementById('t-rev-year').textContent = t('revYear');
+      document.getElementById('t-profit').textContent = t('profit');
+      document.getElementById('t-hourly').textContent = t('hourly');
+      document.getElementById('t-invoices').textContent = t('invoices');
+      document.getElementById('t-cart-title').textContent = t('cartTitle');
+      document.getElementById('t-discount-lbl').textContent = t('discount');
+      document.getElementById('pay-cash').textContent = t('cash');
+      document.getElementById('pay-card').textContent = t('card');
+      document.getElementById('t-grand-total').textContent = t('grandTotal');
+      document.getElementById('t-clear-cart').textContent = t('clear');
+      document.getElementById('t-complete-print').textContent = t('completePrint');
+
+      const cashier = state.staff.find(s => s.id === state.activeCashierId) || state.staff[0];
+      const shift = state.shifts.find(s => s.id === state.activeShiftId) || state.shifts[0];
+      document.getElementById('header-cashier').textContent = cashier ? cashier.name : 'Cashier';
+      const dt = new Date(state.shiftStartedAt || Date.now()).toLocaleString(isEn ? 'en-GB' : 'ckb-IQ', { hour12: false });
+      document.getElementById('shift-summary').innerHTML =
+        `<strong>${cashier ? cashier.name : ''}</strong> · ${t('shiftPrefix')} <strong>${shift ? shift.name : ''}</strong> (${shift ? shift.startTime + '-' + shift.endTime : ''})<br/>${t('started')} ${dt}`;
+
+      renderCategories();
+      renderPOS();
+      renderHeroCart();
+    }
+
+    function toggleLang() {
+      state.lang = state.lang === 'ckb' ? 'en' : 'ckb';
+      saveState();
+      applyLang();
+      renderProductsPage();
+      renderStaffPage();
+      renderArchivePage();
+    }
+
+    function switchPage(page) {
+      ['pos', 'products', 'staff', 'archive'].forEach(p => {
+        document.getElementById('page-' + p).classList.toggle('active', p === page);
+        document.getElementById('nav-' + p).classList.toggle('active', p === page);
+      });
+      if (page === 'products') renderProductsPage();
+      if (page === 'staff') renderStaffPage();
+      if (page === 'archive') renderArchivePage();
+    }
+
+    function renderCategories() {
+      const cats = ['__ALL__', ...new Set(state.products.map(p => p.category).filter(Boolean))];
+      const el = document.getElementById('pos-categories');
+      el.innerHTML = cats.map(c => {
+        const label = c === '__ALL__' ? t('all') : c;
+        const active = state.activeCategory === c ? 'active' : '';
+        return `<button class="cat-pill ${active}" onclick="selectCategory('${c.replace(/'/g, "\\'")}')">${label}</button>`;
+      }).join('');
+    }
+
+    function selectCategory(c) {
+      state.activeCategory = c;
+      renderCategories();
+      renderPOS();
+    }
+
+    function handleBarcodeEnter(e) {
+      if (e.key !== 'Enter') return;
+      const code = e.target.value.trim();
+      if (!code) return;
+      const match = state.products.find(p => p.barcode === code);
+      if (match) {
+        addToCart(match.id);
+        e.target.value = '';
+        renderPOS();
+      }
+    }
+
+    function renderPOS() {
+      const q = (document.getElementById('pos-search').value || '').trim().toLowerCase();
+      const list = state.products.filter(p => {
+        const matchCat = state.activeCategory === '__ALL__' || p.category === state.activeCategory;
+        const matchQ = !q ||
+          (p.nameCkb || '').toLowerCase().includes(q) ||
+          (p.nameEn || '').toLowerCase().includes(q) ||
+          (p.barcode || '').toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+
+      const grid = document.getElementById('pos-grid');
+      if (!list.length) {
+        grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">${state.lang === 'en' ? 'No products found.' : 'هیچ کاڵایەک نەدۆزرایەوە.'}</div>`;
+        return;
+      }
+
+      grid.innerHTML = list.map(p => `
+        <button class="prod-card" onclick="addToCart('${p.id}')" ${p.stockQty <= 0 ? 'disabled style="opacity:0.5"' : ''}>
+          <div>
+            <span class="prod-cat">${p.category || '-'}</span>
+            <div class="prod-name">${prodName(p)}</div>
+            <div class="prod-barcode">${p.barcode || ''}</div>
+          </div>
+          <div class="prod-bottom">
+            <span class="prod-price">${fmtGBP(p.sellPrice)}</span>
+            <span class="prod-stock">${t('stock')} ${p.stockQty}</span>
+          </div>
+        </button>
+      `).join('');
+    }
+
+    function addToCart(prodId) {
+      const p = state.products.find(x => x.id === prodId);
+      if (!p || p.stockQty <= 0) return;
+      const existing = cart.find(i => i.productId === p.id);
+      if (existing) {
+        if (existing.qty >= p.stockQty) {
+          showToast(state.lang === 'en' ? 'Max stock reached' : 'کۆگا تەواو بوو');
+          return;
+        }
+        existing.qty += 1;
+      } else {
+        cart.push({
+          productId: p.id,
+          nameCkb: p.nameCkb,
+          nameEn: p.nameEn,
+          costPrice: Number(p.costPrice || 0),
+          sellPrice: Number(p.sellPrice || 0),
+          qty: 1
+        });
+      }
+      renderHeroCart();
+      showToast('+ ' + prodName(p));
+    }
+
+    function renderHeroCart() {
+      const qty = cart.reduce((s, i) => s + i.qty, 0);
+      const sub = cart.reduce((s, i) => s + i.qty * i.sellPrice, 0);
+      document.getElementById('hero-count').textContent = `${t('totalLabel')} · ${qty} ${t('pcs')}`;
+      document.getElementById('hero-total').textContent = fmtGBP(sub);
+      document.getElementById('hero-fx').textContent =
+        `$${(sub * FX.usd).toFixed(2)} · €${(sub * FX.eur).toFixed(2)} · ${Math.round(sub * FX.iqd).toLocaleString()} IQD`;
+    }
+
+    function openCart() {
+      renderCart();
+      document.getElementById('cart-overlay').classList.add('open');
+    }
+
+    function closeCart(e) {
+      if (e && e.target !== e.currentTarget) return;
+      document.getElementById('cart-overlay').classList.remove('open');
+    }
+
+    function setPayment(m) {
+      paymentMethod = m;
+      document.getElementById('pay-cash').classList.toggle('active', m === 'cash');
+      document.getElementById('pay-card').classList.toggle('active', m === 'card');
+    }
+
+    function changeCartQty(idx, delta) {
+      const item = cart[idx];
+      if (!item) return;
+      const p = state.products.find(x => x.id === item.productId);
+      const next = item.qty + delta;
+      if (next <= 0) cart.splice(idx, 1);
+      else if (p && next <= p.stockQty) item.qty = next;
+      renderCart();
+      renderHeroCart();
+    }
+
+    function clearCart() {
+      cart = [];
+      document.getElementById('cart-discount').value = 0;
+      renderCart();
+      renderHeroCart();
+    }
+
+    function renderCart() {
+      const el = document.getElementById('cart-items');
+      if (!cart.length) {
+        el.innerHTML = `<div class="empty-state">${t('emptyCart')}</div>`;
+      } else {
+        el.innerHTML = cart.map((i, idx) => `
+          <div class="list-row">
+            <div>
+              <strong style="font-size:14px;">${prodName(i)}</strong>
+              <div style="font-size:12px;color:var(--muted);">${fmtGBP(i.sellPrice)} × ${i.qty} = <strong style="color:var(--green);">${fmtGBP(i.sellPrice * i.qty)}</strong></div>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <button class="btn-outline" onclick="changeCartQty(${idx}, -1)">-</button>
+              <span style="font-weight:800;min-width:18px;text-align:center;">${i.qty}</span>
+              <button class="btn-outline" onclick="changeCartQty(${idx}, 1)">+</button>
+            </div>
+          </div>
+        `).join('');
+      }
+      const sub = cart.reduce((s, i) => s + i.qty * i.sellPrice, 0);
+      const disc = Math.max(0, Number(document.getElementById('cart-discount').value || 0));
+      const total = Math.max(0, sub - disc);
+      document.getElementById('cart-grand-total').textContent = fmtGBP(total);
+    }
+
+    function completeAndPrint() {
+      if (!cart.length) return;
+      const subtotal = cart.reduce((s, i) => s + i.qty * i.sellPrice, 0);
+      const costTotal = cart.reduce((s, i) => s + i.qty * i.costPrice, 0);
+      const discount = Math.max(0, Number(document.getElementById('cart-discount').value || 0));
+      const total = Math.max(0, subtotal - discount);
+      const cashier = state.staff.find(s => s.id === state.activeCashierId) || state.staff[0];
+
+      const sale = {
+        id: 'inv_' + Date.now(),
+        invoiceNo: 'INV-' + String(state.sales.length + 1).padStart(4, '0'),
+        cashierName: cashier ? cashier.name : 'Cashier',
+        paymentMethod,
+        subtotal,
+        discount,
+        total,
+        profit: total - costTotal,
+        items: structuredClone(cart),
+        timestamp: new Date().toISOString()
+      };
+
+      cart.forEach(item => {
+        const p = state.products.find(x => x.id === item.productId);
+        if (p) p.stockQty = Math.max(0, Number(p.stockQty) - item.qty);
+      });
+
+      state.sales.unshift(sale);
+      saveState();
+      clearCart();
+      document.getElementById('cart-overlay').classList.remove('open');
+      renderPOS();
+      printReceipt(sale.id);
+    }
+
+    function printReceipt(saleId) {
+      const s = state.sales.find(x => x.id === saleId);
+      if (!s) return;
+      const area = document.getElementById('receipt-print');
+      const isEn = state.lang === 'en';
+      area.style.direction = isEn ? 'ltr' : 'rtl';
+      area.innerHTML = `
+        <div style="text-align:center;border-bottom:1px dashed #000;padding-bottom:6px;margin-bottom:6px;">
+          <div style="font-size:15px;font-weight:800;">${t('market')}</div>
+          <div>${s.invoiceNo}</div>
+          <div>${new Date(s.timestamp).toLocaleString(isEn ? 'en-GB' : 'ckb-IQ', { hour12: false })}</div>
+          <div>${s.cashierName} · ${s.paymentMethod === 'cash' ? t('cash') : t('card')}</div>
+        </div>
+        <table style="width:100%;border-collapse:collapse;">
+          ${s.items.map(i => `
+            <tr>
+              <td style="padding:2px 0;">${prodName(i)}</td>
+              <td style="text-align:center;">×${i.qty}</td>
+              <td style="text-align:end;direction:ltr;">${fmtGBP(i.sellPrice * i.qty)}</td>
+            </tr>
+          `).join('')}
+        </table>
+        <div style="border-top:1px dashed #000;margin-top:6px;padding-top:6px;font-weight:800;display:flex;justify-content:space-between;">
+          <span>${t('totalLabel')}</span>
+          <span style="direction:ltr;">${fmtGBP(s.total)}</span>
+        </div>
+        <div style="text-align:center;margin-top:8px;border-top:1px dashed #000;padding-top:6px;">${t('thanks')}</div>
+      `;
+      window.print();
+    }
+
+    /* Products CRUD */
+    function renderProductsPage() {
+      const el = document.getElementById('products-list');
+      if (!state.products.length) {
+        el.innerHTML = `<div class="card empty-state">${state.lang === 'en' ? 'No products yet.' : 'هیچ کاڵایەک نییە.'}</div>`;
+        return;
+      }
+      el.innerHTML = state.products.map(p => `
+        <div class="card list-row" style="margin-bottom:8px;">
+          <div>
+            <strong>${prodName(p)}</strong>
+            <div style="font-size:11px;color:var(--muted);">${p.barcode} · ${p.category} · <span style="color:var(--green);font-weight:800;">${fmtGBP(p.sellPrice)}</span> · ${t('stock')} ${p.stockQty}</div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button class="btn-outline" onclick="openProductModal('${p.id}')">${t('edit')}</button>
+            <button class="btn-danger-soft" onclick="deleteProduct('${p.id}')">${t('del')}</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openProductModal(id = null) {
+      document.getElementById('prod-id').value = id || '';
+      if (id) {
+        const p = state.products.find(x => x.id === id);
+        if (!p) return;
+        document.getElementById('prod-name-ckb').value = p.nameCkb || '';
+        document.getElementById('prod-name-en').value = p.nameEn || '';
+        document.getElementById('prod-barcode').value = p.barcode || '';
+        document.getElementById('prod-cat').value = p.category || '';
+        document.getElementById('prod-cost').value = p.costPrice || 0;
+        document.getElementById('prod-sell').value = p.sellPrice || 0;
+        document.getElementById('prod-stock').value = p.stockQty || 0;
+      } else {
+        document.getElementById('prod-name-ckb').value = '';
+        document.getElementById('prod-name-en').value = '';
+        document.getElementById('prod-barcode').value = '';
+        document.getElementById('prod-cat').value = '';
+        document.getElementById('prod-cost').value = '';
+        document.getElementById('prod-sell').value = '';
+        document.getElementById('prod-stock').value = 10;
+      }
+      document.getElementById('product-overlay').classList.add('open');
+    }
+
+    function closeProductModal() {
+      document.getElementById('product-overlay').classList.remove('open');
+    }
+
+    function genBarcode() {
+      document.getElementById('prod-barcode').value = '629' + Math.floor(100000 + Math.random() * 900000);
+    }
+
+    function saveProduct(e) {
+      e.preventDefault();
+      const id = document.getElementById('prod-id').value;
+      const nameCkb = document.getElementById('prod-name-ckb').value.trim();
+      const nameEn = document.getElementById('prod-name-en').value.trim();
+      if (!nameCkb && !nameEn) return;
+      const data = {
+        nameCkb: nameCkb || nameEn,
+        nameEn: nameEn || nameCkb,
+        barcode: document.getElementById('prod-barcode').value.trim(),
+        category: document.getElementById('prod-cat').value.trim(),
+        costPrice: Number(document.getElementById('prod-cost').value || 0),
+        sellPrice: Number(document.getElementById('prod-sell').value || 0),
+        stockQty: Number(document.getElementById('prod-stock').value || 0)
+      };
+      if (id) {
+        const i = state.products.findIndex(p => p.id === id);
+        if (i !== -1) state.products[i] = { ...state.products[i], ...data };
+      } else {
+        state.products.push({ id: 'p_' + Date.now(), ...data });
+      }
+      saveState();
+      closeProductModal();
+      renderProductsPage();
+      renderCategories();
+      renderPOS();
+    }
+
+    function deleteProduct(id) {
+      state.products = state.products.filter(p => p.id !== id);
+      saveState();
+      renderProductsPage();
+      renderCategories();
+      renderPOS();
+    }
+
+    /* Staff & Shifts */
+    function renderStaffPage() {
+      document.getElementById('shifts-list').innerHTML = state.shifts.map(s => `
+        <div class="list-row">
+          <div>
+            <strong>${s.name}</strong>
+            <div style="font-size:12px;color:var(--green);font-weight:700;direction:ltr;text-align:start;">${s.startTime} - ${s.endTime}</div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button class="btn-outline" onclick="openShiftEditModal('${s.id}')">${t('edit')}</button>
+            <button class="btn-danger-soft" onclick="deleteShift('${s.id}')">${t('del')}</button>
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('staff-list').innerHTML = state.staff.map(s => `
+        <div class="list-row">
+          <div>
+            <strong>${s.name}</strong>
+            <div style="font-size:12px;color:var(--muted);">${s.role}</div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button class="btn-outline" onclick="openStaffEditModal('${s.id}')">${t('edit')}</button>
+            <button class="btn-danger-soft" onclick="deleteStaff('${s.id}')">${t('del')}</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openShiftModal() {
+      document.getElementById('switch-staff').innerHTML = state.staff.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+      document.getElementById('switch-shift').innerHTML = state.shifts.map(s => `<option value="${s.id}">${s.name} (${s.startTime}-${s.endTime})</option>`).join('');
+      document.getElementById('switch-staff').value = state.activeCashierId;
+      document.getElementById('switch-shift').value = state.activeShiftId;
+      document.getElementById('shift-overlay').classList.add('open');
+    }
+
+    function closeShiftModal() {
+      document.getElementById('shift-overlay').classList.remove('open');
+    }
+
+    function applySwitchShift() {
+      state.activeCashierId = document.getElementById('switch-staff').value;
+      state.activeShiftId = document.getElementById('switch-shift').value;
+      state.shiftStartedAt = new Date().toISOString();
+      saveState();
+      closeShiftModal();
+      applyLang();
+    }
+
+    function openShiftEditModal(id = null) {
+      document.getElementById('shift-edit-id').value = id || '';
+      if (id) {
+        const s = state.shifts.find(x => x.id === id);
+        if (!s) return;
+        document.getElementById('shift-edit-name').value = s.name;
+        document.getElementById('shift-edit-start').value = s.startTime;
+        document.getElementById('shift-edit-end').value = s.endTime;
+      } else {
+        document.getElementById('shift-edit-name').value = '';
+        document.getElementById('shift-edit-start').value = '06:00';
+        document.getElementById('shift-edit-end').value = '09:00';
+      }
+      document.getElementById('shift-edit-overlay').classList.add('open');
+    }
+
+    function closeShiftEditModal() {
+      document.getElementById('shift-edit-overlay').classList.remove('open');
+    }
+
+    function saveShift(e) {
+      e.preventDefault();
+      const id = document.getElementById('shift-edit-id').value;
+      const data = {
+        name: document.getElementById('shift-edit-name').value.trim(),
+        startTime: document.getElementById('shift-edit-start').value,
+        endTime: document.getElementById('shift-edit-end').value
+      };
+      if (id) {
+        const i = state.shifts.findIndex(s => s.id === id);
+        if (i !== -1) state.shifts[i] = { ...state.shifts[i], ...data };
+      } else {
+        state.shifts.push({ id: 'sh_' + Date.now(), ...data });
+      }
+      saveState();
+      closeShiftEditModal();
+      renderStaffPage();
+      applyLang();
+    }
+
+    function deleteShift(id) {
+      if (state.shifts.length <= 1) return;
+      state.shifts = state.shifts.filter(s => s.id !== id);
+      if (state.activeShiftId === id) state.activeShiftId = state.shifts[0].id;
+      saveState();
+      renderStaffPage();
+      applyLang();
+    }
+
+    function openStaffEditModal(id = null) {
+      document.getElementById('staff-edit-id').value = id || '';
+      if (id) {
+        const s = state.staff.find(x => x.id === id);
+        if (!s) return;
+        document.getElementById('staff-edit-name').value = s.name;
+        document.getElementById('staff-edit-role').value = s.role;
+      } else {
+        document.getElementById('staff-edit-name').value = '';
+        document.getElementById('staff-edit-role').value = 'کاشێر / Cashier';
+      }
+      document.getElementById('staff-edit-overlay').classList.add('open');
+    }
+
+    function closeStaffEditModal() {
+      document.getElementById('staff-edit-overlay').classList.remove('open');
+    }
+
+    function saveStaff(e) {
+      e.preventDefault();
+      const id = document.getElementById('staff-edit-id').value;
+      const data = {
+        name: document.getElementById('staff-edit-name').value.trim(),
+        role: document.getElementById('staff-edit-role').value.trim()
+      };
+      if (id) {
+        const i = state.staff.findIndex(s => s.id === id);
+        if (i !== -1) state.staff[i] = { ...state.staff[i], ...data };
+      } else {
+        state.staff.push({ id: 'st_' + Date.now(), ...data });
+      }
+      saveState();
+      closeStaffEditModal();
+      renderStaffPage();
+      applyLang();
+    }
+
+    function deleteStaff(id) {
+      if (state.staff.length <= 1) return;
+      state.staff = state.staff.filter(s => s.id !== id);
+      if (state.activeCashierId === id) state.activeCashierId = state.staff[0].id;
+      saveState();
+      renderStaffPage();
+      applyLang();
+    }
+
+    /* Data & Archive */
+    function renderArchivePage() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = now.getMonth();
+      const d = now.getDate();
+
+      let daySum = 0, monthSum = 0, yearSum = 0, profitSum = 0;
+      const hourly = Array(24).fill(0);
+
+      state.sales.forEach(s => {
+        const dt = new Date(s.timestamp);
+        const amt = Number(s.total || 0);
+        profitSum += Number(s.profit || 0);
+        if (dt.getFullYear() === y) {
+          yearSum += amt;
+          if (dt.getMonth() === m) {
+            monthSum += amt;
+            if (dt.getDate() === d) {
+              daySum += amt;
+              hourly[dt.getHours()] += amt;
+            }
+          }
+        }
+      });
+
+      document.getElementById('stat-day').textContent = fmtGBP(daySum);
+      document.getElementById('stat-month').textContent = fmtGBP(monthSum);
+      document.getElementById('stat-year').textContent = fmtGBP(yearSum);
+      document.getElementById('stat-profit').textContent = fmtGBP(profitSum);
+
+      const maxH = Math.max(1, ...hourly);
+      document.getElementById('hourly-chart').innerHTML = hourly.map((val, h) => {
+        const pct = Math.round((val / maxH) * 100);
+        return `
+          <div class="bar-col" title="${h}:00 — ${fmtGBP(val)}">
+            <div class="bar-fill" style="height:${Math.max(2, pct)}%;"></div>
+            <span class="bar-lbl">${h}</span>
+          </div>
+        `;
+      }).join('');
+
+      const list = document.getElementById('archive-list');
+      if (!state.sales.length) {
+        list.innerHTML = `<div class="empty-state">${t('emptyInvoices')}</div>`;
+      } else {
+        list.innerHTML = state.sales.map(s => `
+          <div class="list-row">
+            <div>
+              <strong>${s.invoiceNo} · <span style="color:var(--green);">${fmtGBP(s.total)}</span></strong>
+              <div style="font-size:11px;color:var(--muted);">${s.cashierName} · ${new Date(s.timestamp).toLocaleString(state.lang === 'en' ? 'en-GB' : 'ckb-IQ', { hour12: false })}</div>
+            </div>
+            <button class="btn-outline" onclick="printReceipt('${s.id}')">${t('print')}</button>
+          </div>
+        `).join('');
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      applyLang();
+      renderProductsPage();
+      renderStaffPage();
+      renderArchivePage();
+    });
+  </script>
+</body>
+</html>
